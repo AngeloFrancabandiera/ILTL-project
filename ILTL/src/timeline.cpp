@@ -237,7 +237,9 @@ void TimeLine::draw( void)
             {
                 ImU32 color = RAW_COLOR_TABLE[(int)ev.kind].color;
 
-                draw_list->AddCircleFilled(ImVec2(x_pos, y_track_center), 8.0f, color);
+                //draw_list->AddCircleFilled(ImVec2(x_pos, y_track_center), 8.0f, color);
+                draw_list->AddRectFilled(ImVec2(x_pos, y_track_center - 8.0),
+                                         ImVec2(x_pos+16.0, y_track_center + 8.0), color);
 
                 // mouse handling
                 if (is_hovered)
