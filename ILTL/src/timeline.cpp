@@ -57,15 +57,16 @@ namespace {
     static_assert( validate_color_table(),
                    "EVENT_COLOR_MAP must match every EventKind enumerator in exact declaration order");
 
+    int frame_printed_events = 0;
+    int frame_total1_events = 0;
+
     std::chrono::steady_clock::duration  draw_time = std::chrono::steady_clock::duration::zero();
 
 }  // namespace
 
 
-TimeLine::TimeLine( const std::vector<std::unique_ptr<IntegrityLog::Process>>& processes,
-                    const std::vector<IntegrityLog::EventSample>& events) :
-    m_processes( processes),
-    m_events(events),
+TimeLine::TimeLine(  const std::vector<std::unique_ptr<EventsForProcess>>& events_for_processes):
+    m_events_for_processes( events_for_processes),
     m_start(0.),
     m_stop(1.),
     m_margin_left(120.0),
@@ -85,9 +86,9 @@ void TimeLine::on_process_list_changed( void)
     // rebuild process_ID to track lookup table
     m_process_track_LUT.clear();
 
-    for (const auto& proc : m_processes)
+    for (const auto& item : m_events_for_processes)
     {
-        m_process_track_LUT.insert( {proc->processId, track});
+        m_process_track_LUT.insert( {item->process.processId, track});
     }
 }
 
@@ -96,11 +97,14 @@ void TimeLine::draw( void)
     auto draw_start = std::chrono::steady_clock::now();
 
     ImGui::Begin("Integrity RTOS events");
-    ImGui::Text("Timeline Realtime | From: %.1f s | To: %.2f s | %lu events",
-                 m_start, m_stop, m_events.size());
+    ImGui::Text("Timeline Realtime | From: %.1f s | To: %.2f s | %lu lanes",
+                 m_start, m_stop, m_events_for_processes.size());
 
     double ms = std::chrono::duration<double, std::milli>(draw_time).count();
-    ImGui::Text("FPS : %.1f. Last draw time: %.3f", ImGui::GetIO().Framerate, ms);
+    ImGui::Text("FPS : %.1f. Last draw time: %.3f. Printed %d events over %d",
+                ImGui::GetIO().Framerate, ms, frame_printed_events, frame_total1_events);
+    frame_total1_events = 0;
+    frame_printed_events = 0;
 
     ImVec2 mouse_pos = ImGui::GetIO().MousePos;
     ImVec2 canvas_p0 = ImGui::GetCursorScreenPos();
@@ -182,8 +186,8 @@ void TimeLine::draw( void)
 #endif
 
     // trimmable parameters
-    float track_height = 40.0f;
-    int max_process_id = m_processes.size();
+    float track_height = 35.0f;
+    int lanes = m_events_for_processes.size();
 
     draw_list->AddLine(
         ImVec2(plot_area_x, canvas_p0.y),
@@ -192,12 +196,12 @@ void TimeLine::draw( void)
     );
 
     // tracks with events
-    for (int p = 0; p < max_process_id; ++p)
+    for (int p = 0; p < lanes; ++p)
     {
         float y_track_top = canvas_p0.y + (p * track_height);
         float y_track_center = y_track_top + (track_height * 0.5f);
 
-        ProcessIdentifier curr_proc_Id = m_processes[p]->processId;
+        ProcessIdentifier curr_proc_Id = m_events_for_processes[p]->process.processId;
 
         if (p > 0) {
             draw_list->AddLine(
@@ -208,31 +212,42 @@ void TimeLine::draw( void)
         }
 
         char label[32];
-        snprintf(label, sizeof(label), "%s", m_processes[p]->name.data());
+        snprintf(label, sizeof(label), "%s", m_events_for_processes[p]->process.name.data());
         draw_list->AddText(ImVec2(canvas_p0.x + 10.0f, y_track_center - 8.0f), IM_COL32(200, 200, 200, 255), label);
 
-        for (const auto& ev : m_events) {
-            if (ev.processId == curr_proc_Id)
+        float last_printed_x = -1;
+
+        for (const auto& ev : m_events_for_processes[p]->events) {
+            // time to screen x
+            float x_pos = plot_area_x + static_cast<float>((ev.timestamp - m_start)) * ((canvas_p1.x - canvas_p0.x) / (m_stop - m_start));
+
+            frame_total1_events++;
+            if (abs(x_pos - last_printed_x) < 1.0)
             {
-                // Mappatura temporale in coordinate schermo X
-                float x_pos = plot_area_x + static_cast<float>((ev.timestamp - m_start)) * ((canvas_p1.x - canvas_p0.x) / (m_stop - m_start));
+                continue;
+            }
+            else
+            {
+                last_printed_x = x_pos;
+                frame_printed_events++;
+            }
 
-                if ((x_pos >= plot_area_x) && (x_pos <= canvas_p1.x))
+            // check if event is in print range
+            if ((x_pos >= plot_area_x) && (x_pos <= canvas_p1.x))
+            {
+                ImU32 color = RAW_COLOR_TABLE[(int)ev.kind].color;
+
+                draw_list->AddCircleFilled(ImVec2(x_pos, y_track_center), 8.0f, color);
+
+                // mouse handling
+                if (is_hovered)
                 {
-                    ImU32 color = RAW_COLOR_TABLE[(int)ev.kind].color;
-
-                    draw_list->AddCircleFilled(ImVec2(x_pos, y_track_center), 8.0f, color);
-
-                    // mouse handling
-                    if (is_hovered)
-                    {
-                        ImVec2 mouse_pos = ImGui::GetIO().MousePos;
-                        if (abs(mouse_pos.x - x_pos) < 8.0f && abs(mouse_pos.y - y_track_center) < 12.0f) {
-                            ImGui::BeginTooltip();
-                            ImGui::Text("Processo: %d", ev.processId);
-                            ImGui::Text("Timestamp: %.3f s", ev.timestamp);
-                            ImGui::EndTooltip();
-                        }
+                    ImVec2 mouse_pos = ImGui::GetIO().MousePos;
+                    if (abs(mouse_pos.x - x_pos) < 8.0f && abs(mouse_pos.y - y_track_center) < 12.0f) {
+                        ImGui::BeginTooltip();
+                        ImGui::Text("Processo: %d", ev.processId);
+                        ImGui::Text("Timestamp: %.3f s", ev.timestamp);
+                        ImGui::EndTooltip();
                     }
                 }
             }

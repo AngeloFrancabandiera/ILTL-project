@@ -5,12 +5,12 @@
 #include <vector>
 #include <map>
 
+using namespace IntegrityLog;
 
 class TimeLine
 {
 public:
-   TimeLine( const std::vector<std::unique_ptr<IntegrityLog::Process>>& processes,
-             const std::vector<IntegrityLog::EventSample>& events);
+   TimeLine( const std::vector<std::unique_ptr<EventsForProcess>>& events_for_processes);
 
    void set_interval( double start, double stop);
 
@@ -19,8 +19,7 @@ public:
    void draw( void);
 
 private:
-   const std::vector<std::unique_ptr<IntegrityLog::Process>>& m_processes;
-   const std::vector<IntegrityLog::EventSample>& m_events;
+   const std::vector<std::unique_ptr<EventsForProcess>>& m_events_for_processes;
 
    std::map<IntegrityLog::ProcessIdentifier, int>  m_process_track_LUT;
 

@@ -56,7 +56,7 @@ int main(int, char**)
    bool processing_events = false;
    bool running = true;
 
-   TimeLine a_time_line( aParser.processes(), aParser.events());
+   TimeLine a_time_line( aParser.eventsLists());
    a_time_line.set_interval( 0.0, 52.0);
    a_time_line.on_process_list_changed();
 
