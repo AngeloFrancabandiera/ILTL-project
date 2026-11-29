@@ -1,0 +1,8 @@
+.git/
+ILTL/build/
+components/imgui*
+components/SDL*/
+components/SDL*
+components/sdl*/
+components/dump_parser/build/
+components/mev_pipe/build/
