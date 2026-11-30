@@ -18,6 +18,8 @@ add_executable( ILTL
   src/main.cpp
   src/timeline.cpp
   src/sdl_bridge.cpp
+
+  ../components/dump_parser/parser.cpp
 )
 
 target_include_directories( ILTL
@@ -34,11 +36,9 @@ target_link_directories( ILTL PRIVATE
     ${IMGUI_BUILD_PATH}
     ${IMGUI_BUILD_PATH}/${CMAKE_BUILD_TYPE}
     ${SDL_BASE_PATH}/lib/x64
-    ${DUMP_PARSER_PATH}/build/$<CONFIG>/$<CONFIG>
 )
 
 target_link_libraries( ILTL PRIVATE
     imgui
     SDL3
-    dump_parser
 )

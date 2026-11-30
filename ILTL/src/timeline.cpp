@@ -92,6 +92,8 @@ void TimeLine::on_process_list_changed( void)
     }
 }
 
+float time_under_mouse = 0.0f;
+float wheel = 0.0f;
 void TimeLine::draw( void)
 {
     auto draw_start = std::chrono::steady_clock::now();
@@ -140,6 +142,7 @@ void TimeLine::draw( void)
     bool is_left_clicked = ImGui::IsMouseDown( ImGuiMouseButton_Left);
 
 
+
     float plot_area_x = canvas_p0.x + m_margin_left;
 
     if ((is_left_clicked) && (m_dragging_margin))
@@ -161,33 +164,22 @@ void TimeLine::draw( void)
         }
     }
 
+    float mouse_x_relative = ImGui::GetIO().MousePos.x - plot_area_x;
 
-#if 0
+    // time under mouse before any change (pan or zoom)
+    time_under_mouse = m_start + (mouse_x_relative * (m_stop - m_start) / (canvas_sz.x));
+
     // --- GESTIONE DELLO ZOOM CON LA ROTELLINA (CENTRATO SUL MOUSE) ---
-    if (is_hovered && ImGui::GetIO().MouseWheel != 0.0f) {
-        float wheel = ImGui::GetIO().MouseWheel;
-        double zoom_factor = 1.15;
+    if (is_hovered && ImGui::GetIO().MouseWheel != 0.0f)
+    {
 
-        // Salva la posizione X del mouse relativa all'area utile del grafico
-        float mouse_x_relative = ImGui::GetIO().MousePos.x - plot_area_x;
+        float zoom_factor = 1.5;
+        wheel = ImGui::GetIO().MouseWheel;
 
-        // Calcola il tempo esatto che si trova sotto il mouse prima dello zoom
-        double time_under_mouse = m_start + (mouse_x_relative * (m_stop - m_start) / (canvas_sz.x));
-
-        // Applica il fattore di zoom (limitato a un range ragionevole)
-        if (wheel > 0.0f) {
-            zoom_scale *= zoom_factor;
-        } else {
-            zoom_scale /= zoom_factor;
-        }
-        if (zoom_scale < 5.0f)   zoom_scale = 5.0f;     // Zoom min
-        if (zoom_scale > 5000.0f) zoom_scale = 5000.0f; // Zoom max
-
-        // Ricalcola l'offset affinché il tempo sotto il mouse rimanga fisso lì
-        time_offset = time_under_mouse - (mouse_x_relative / zoom_scale);
-        if (time_offset < 0.0) time_offset = 0.0; // Evita tempi negativi
+        m_start = time_under_mouse - zoom_factor*wheel*(time_under_mouse - m_start);
+        m_stop = time_under_mouse + zoom_factor*wheel*(m_stop - time_under_mouse);
     }
-#endif
+
 
     // trimmable parameters
     float track_height = 35.0f;
@@ -238,7 +230,6 @@ void TimeLine::draw( void)
             else
             {
                 last_printed_x = x_pos;
-                frame_printed_events++;
             }
 
             // check if event is in print range
@@ -249,6 +240,7 @@ void TimeLine::draw( void)
                 //draw_list->AddCircleFilled(ImVec2(x_pos, y_track_center), 8.0f, color);
                 draw_list->AddRectFilled(ImVec2(x_pos, y_track_center - 8.0),
                                          ImVec2(x_pos+16.0, y_track_center + 8.0), color);
+                frame_printed_events++;
 
                 // mouse handling
                 if (is_hovered)
@@ -280,7 +272,8 @@ void TimeLine::draw( void)
     ImVec2 mouse_rel(ImGui::GetMousePos().x - win_pos.x, ImGui::GetMousePos().y - win_pos.y);
     ImGui::SetCursorScreenPos(ImVec2(bar_min.x + ImGui::GetStyle().WindowPadding.x,
                                 bar_min.y + (bar_h - ImGui::GetTextLineHeight()) * 0.5f));
-    ImGui::Text(" Pos locale: (%.1f, %.1f)", mouse_rel.x, mouse_rel.y);
+    ImGui::Text(" Pos locale: (%.1f, %.1f) | Time Under mouse: %.2f | wheel: %.2f",
+                 mouse_rel.x, mouse_rel.y, time_under_mouse, wheel);
 
     ImGui::End();
 
