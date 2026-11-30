@@ -32,7 +32,7 @@ target_include_directories( test_mev_pipe
 target_link_directories( test_mev_pipe
   PUBLIC
   build
-  ../dump_parser/build
+  ../dump_parser/build/$<CONFIG>/$<CONFIG>
 )
 
 target_link_libraries( test_mev_pipe

@@ -128,19 +128,22 @@ namespace IntegrityLog
    {
       m_line++;
 
-      if (((line[0] >= '0') && (line[0] <= '9')) ||
-          ((line[0] >= 'a') && (line[0] <= 'f')))
+      if (!line.empty())
       {
-         // assume a timestamp for an event starts here
-         parse_event( line);
-      }
-      else if (line.starts_with("\tExtra Data: "))
-      {
-         parse_extra_data( line, 13);
-      }
-      else if (line.starts_with("Target Frequency: 0x"))
-      {
-         std::from_chars( &line[29], &line[29+7], m_frequency,16);
+         if (((line[0] >= '0') && (line[0] <= '9')) ||
+            ((line[0] >= 'a') && (line[0] <= 'f')))
+         {
+            // assume a timestamp for an event starts here
+            parse_event( line);
+         }
+         else if (line.starts_with("\tExtra Data: "))
+         {
+            parse_extra_data( line, 13);
+         }
+         else if (line.starts_with("Target Frequency: 0x"))
+         {
+            std::from_chars( &line[29], &line[29+7], m_frequency,16);
+         }
       }
    }
 

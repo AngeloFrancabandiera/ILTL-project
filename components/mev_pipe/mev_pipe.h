@@ -6,7 +6,7 @@
 #include <list>
 #include <memory>
 
-#include <parser_types.h>
+#include <log_types.h>
 
 
 namespace IntegrityLog
@@ -28,9 +28,7 @@ public:
 
    PipeResult convert( void);
 
-   const std::list<std::unique_ptr<struct Process>>& processes() const;
-
-   const std::vector<struct EventSample>& events() const;
+   const std::vector<std::unique_ptr<EventsForProcess>>& eventsLists() const;
 
    const std::list<std::string>& issues() const;
 

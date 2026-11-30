@@ -1,0 +1,9 @@
+{
+    "sarif-viewer.connectToGithubCodeScanning": "off",
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}/**",
+        "${workspaceFolder}/../dump_parser"
+    ],
+    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+    "C_Cpp.default.cppStandard": "c++20"
+}

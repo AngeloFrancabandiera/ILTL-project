@@ -10,8 +10,15 @@ int main( int arcgv, char** argv)
 
    res = pipe.convert();
 
-   std::cout << "Parsed file with " << pipe.issues().size() << " issues." << std::endl
-             << "There are " << pipe.events().size() << " events logged." << std::endl << std::endl;
+   if (res == IntegrityLog::PIPE_OK)
+   {
+      std::cout << "Parsed file with " << pipe.issues().size() << " issues." << std::endl
+                << "There are " << pipe.eventsLists().size() << " processes logged." << std::endl << std::endl;
+   }
+   else
+   {
+      std::cout << "Error parsing file. Code: " << (int)res << std::endl;
+   }
 
    return 0;
 }

@@ -57,14 +57,9 @@ namespace IntegrityLog
       return PIPE_OK;
    }
 
-   const std::list<std::unique_ptr<struct Process>>& MevPipe::processes() const
+   const std::vector<std::unique_ptr<EventsForProcess>>& MevPipe::eventsLists() const
    {
-      return m_parser->processes();
-   }
-
-   const std::vector<struct EventSample>& MevPipe::events() const
-   {
-      return m_parser->events();
+      return m_parser->eventsLists();
    }
 
    const std::list<std::string>& MevPipe::issues() const
