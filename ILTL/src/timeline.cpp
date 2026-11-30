@@ -96,6 +96,10 @@ void TimeLine::draw( void)
 {
     auto draw_start = std::chrono::steady_clock::now();
 
+    ImGui::SetNextWindowSizeConstraints(
+        ImVec2(300.0f, 150.0f),   // min
+        ImVec2(FLT_MAX, 950.0f)   // max
+    );
     ImGui::Begin("Integrity RTOS events");
     ImGui::Text("Timeline Realtime | From: %.1f s | To: %.2f s | %lu lanes",
                  m_start, m_stop, m_events_for_processes.size());
@@ -133,7 +137,7 @@ void TimeLine::draw( void)
     ImGui::InvisibleButton("timeline_canvas", canvas_sz);
     bool is_hovered = ImGui::IsItemHovered();
     bool is_active = ImGui::IsItemActive();
-    bool is_left_clicked = ImGui::IsMouseClicked( ImGuiMouseButton_Left);
+    bool is_left_clicked = ImGui::IsMouseDown( ImGuiMouseButton_Left);
 
 
     float plot_area_x = canvas_p0.x + m_margin_left;
@@ -213,7 +217,12 @@ void TimeLine::draw( void)
 
         char label[32];
         snprintf(label, sizeof(label), "%s", m_events_for_processes[p]->process.name.data());
-        draw_list->AddText(ImVec2(canvas_p0.x + 10.0f, y_track_center - 8.0f), IM_COL32(200, 200, 200, 255), label);
+        ImVec2 clip_min( canvas_p0.x + 10.0f, y_track_top);
+        ImVec2 clip_max( canvas_p0.x + m_margin_left, y_track_top + track_height);
+
+        draw_list->PushClipRect(clip_min, clip_max, true);
+        draw_list->AddText( ImVec2(canvas_p0.x + 10.0f, y_track_center - 8.0f), IM_COL32(200, 200, 200, 255), label);
+        draw_list->PopClipRect();
 
         float last_printed_x = -1;
 
@@ -255,6 +264,23 @@ void TimeLine::draw( void)
             }
         }
     }
+
+    ImVec2 win_pos = ImGui::GetWindowPos();
+    ImVec2 win_size = ImGui::GetWindowSize();
+    float bar_h = ImGui::GetFrameHeight();
+
+    ImVec2 bar_min(win_pos.x, win_pos.y + win_size.y - bar_h);
+    ImVec2 bar_max(win_pos.x + win_size.x, win_pos.y + win_size.y);
+
+    // background
+    draw_list->AddRectFilled(bar_min, bar_max, ImGui::GetColorU32(ImGuiCol_MenuBarBg));
+    draw_list->AddLine(bar_min, ImVec2(bar_max.x, bar_min.y), ImGui::GetColorU32(ImGuiCol_Border));
+
+    //
+    ImVec2 mouse_rel(ImGui::GetMousePos().x - win_pos.x, ImGui::GetMousePos().y - win_pos.y);
+    ImGui::SetCursorScreenPos(ImVec2(bar_min.x + ImGui::GetStyle().WindowPadding.x,
+                                bar_min.y + (bar_h - ImGui::GetTextLineHeight()) * 0.5f));
+    ImGui::Text(" Pos locale: (%.1f, %.1f)", mouse_rel.x, mouse_rel.y);
 
     ImGui::End();
 
